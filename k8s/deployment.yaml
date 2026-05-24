@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crud-app
+  namespace: crud-app
+  labels:
+    app: crud-app
+spec:
+  replicas: 1                  # Keep cost low for demo
+  selector:
+    matchLabels:
+      app: crud-app
+  template:
+    metadata:
+      labels:
+        app: crud-app
+    spec:
+      # ── Required for EKS Fargate ─────────────────────────────────
+      # No nodeSelector needed; Fargate profile matches on namespace
+
+      containers:
+        - name: crud-app
+          # Replace with your ECR image URI after push
+          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.YOUR_REGION.amazonaws.com/crud-app:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+
+          env:
+            - name: PORT
+              value: "3000"
+            - name: NODE_ENV
+              value: "production"
+
+          # ── Resource limits (Fargate sizes: https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html)
+          resources:
+            requests:
+              cpu: "256m"
+              memory: "512Mi"
+            limits:
+              cpu: "256m"
+              memory: "512Mi"
+
+          # ── Liveness probe ──────────────────────────────────────
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+
+          # ── Readiness probe ─────────────────────────────────────
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10

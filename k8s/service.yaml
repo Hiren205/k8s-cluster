@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: crud-app-svc
+  namespace: crud-app
+spec:
+  selector:
+    app: crud-app
+  ports:
+    - protocol: TCP
+      port: 80          # External port
+      targetPort: 3000  # Container port
+  type: ClusterIP       # ALB Ingress will expose it externally
